@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>TigerBookings — Phone Barcode Scanner</title>
+  <link rel="icon" type="image/png" href="./assets/tigerbookings-favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700;800&family=Raleway:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-light: #eff6ff;
+      --header-bg: #0f172a;
+      --header-border: rgba(255, 255, 255, 0.1);
+      --gold: #ffcf01;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --surface-border: #e2e8f0;
+      --surface-border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --free-bg: #ecfdf5;
+      --free-border: #34d399;
+      --free-accent: #059669;
+      --free-text: #047857;
+      --ooo-bg: #fffbeb;
+      --ooo-border: #f59e0b;
+      --ooo-text: #92400e;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --font-heading: "Raleway", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-body);
+      background: var(--surface-subtle);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .top-bar {
+      background: var(--header-bg);
+      color: #ffffff;
+      padding: calc(0.65rem + env(safe-area-inset-top, 0px)) 1rem 0.65rem;
+      border-bottom: 1px solid var(--header-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid rgba(255, 207, 1, 0.78);
+      padding: 2px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .brand-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .brand-title {
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: var(--radius-full);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .status-pill.is-ok { background: var(--free-bg); color: var(--free-text); border-color: var(--free-border); }
+    .status-pill.is-warn { background: var(--ooo-bg); color: var(--ooo-text); border-color: #fcd34d; }
+    .status-pill.is-err { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+    .status-pill.is-idle { background: rgba(255,255,255,0.12); color: #f8fafc; border-color: rgba(255,255,255,0.2); }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0.9rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius-lg);
+      padding: 0.95rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .card-title {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .session-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+    }
+
+    .session-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.12rem;
+      min-width: 0;
+    }
+
+    .session-target {
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--text-main);
+    }
+
+    .session-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .single-banner {
+      display: none;
+      padding: 0.9rem;
+      border-radius: var(--radius-md);
+      background: var(--free-bg);
+      border: 1.5px solid var(--free-border);
+      color: var(--free-text);
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .single-banner.is-visible { display: flex; }
+
+    .expired-banner {
+      display: none;
+      padding: 0.9rem;
+      border-radius: var(--radius-md);
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger-border);
+      color: var(--danger-text);
+      flex-direction: column;
+      gap: 0.55rem;
+      font-size: 0.85rem;
+    }
+
+    .expired-banner.is-visible { display: flex; }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
+      background: #0f172a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--surface-border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .viewport-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .reticle {
+      position: absolute;
+      inset: 22% 10%;
+      border: 2.5px solid rgba(59, 130, 246, 0.9);
+      border-radius: 10px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.38);
+      pointer-events: none;
+      transition: border-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .reticle::after {
+      content: "";
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 50%;
+      height: 2px;
+      background: rgba(52, 211, 153, 0.92);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
+    }
+
+    .reticle.is-locked {
+      border-color: #10b981;
+      transform: scale(1.02);
+      box-shadow: 0 0 0 9999px rgba(4, 120, 87, 0.25);
+    }
+
+    .cam-controls {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 48px;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-md);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn:active { transform: scale(0.985); }
+    .btn-sm { min-height: 40px; padding: 0.42rem 0.8rem; font-size: 0.82rem; border-radius: var(--radius-sm); }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface); border-color: var(--surface-border-strong); color: var(--text-main); }
+    .btn-secondary:hover { background: var(--surface-muted); }
+    .btn-success { background: var(--free-accent); color: #ffffff; }
+    .btn-warn { background: var(--ooo-bg); border-color: #fcd34d; color: var(--ooo-text); }
+
+    .form-control {
+      width: 100%;
+      min-height: 48px;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid var(--surface-border-strong);
+      border-radius: var(--radius-md);
+      font-size: 0.96rem;
+      font-family: var(--font-body);
+      background: var(--surface);
+      color: var(--text-main);
+    }
+
+    .mono-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .row-input {
+      display: flex;
+      gap: 0.5rem;
+      align-items: stretch;
+    }
+
+    .row-input .form-control { flex: 1; min-width: 0; }
+
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .feed-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--surface-border);
+      background: var(--surface-subtle);
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .serial-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .feed-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.16rem 0.52rem;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .feed-badge.is-sent { background: var(--free-bg); color: var(--free-text); }
+    .feed-badge.is-dup { background: var(--ooo-bg); color: var(--ooo-text); }
+    .feed-badge.is-queued { background: var(--primary-light); color: var(--primary); }
+    .feed-badge.is-err { background: var(--danger-bg); color: var(--danger-text); }
+
+    .hint-text {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-logo">
+        <img src="./assets/tigerbookings-logo.png" alt="JRHS TigerBookings logo" onerror="this.style.display='none'">
+      </div>
+      <div>
+        <div class="brand-title">TigerBookings Scanner</div>
+        <div class="brand-sub">JRHS Live Phone Companion</div>
+      </div>
+    </div>
+    <span class="status-pill is-idle" id="headerConnectionPill">Initializing...</span>
+  </header>
+
+  <main class="container">
+    <!-- Unpaired view (shown if opened directly without #token=&api=) -->
+    <section class="card" id="unpairedSection" style="display: none;">
+      <div class="card-title">Pair With Your Computer</div>
+      <p class="hint-text">
+        Open <strong>TigerBookings</strong> on your laptop or Chromebook, click <strong>Scan with Phone</strong> inside Admin Hub or Report Cart Issue, and scan the pairing QR code on screen.
+      </p>
+      <button type="button" class="btn btn-primary" onclick="startPairQrMode()">Scan Pairing QR Code</button>
+      <div style="border-top: 1px solid var(--surface-border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.45rem;">
+        <label class="hint-text" for="manualPairLinkInput">Or paste a copied Pairing Link:</label>
+        <div class="row-input">
+          <input type="text" id="manualPairLinkInput" class="form-control" placeholder="https://.../scanner.html#token=...&api=...">
+          <button type="button" class="btn btn-secondary" onclick="connectManualPairLink()">Pair</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Paired session header -->
+    <section class="session-banner" id="sessionBanner" style="display: none;">
+      <div class="session-meta">
+        <div class="session-target" id="sessionTargetTitle">Connected to TigerBookings</div>
+        <div class="session-sub" id="sessionSubMeta">Ready to scan Chromebook barcodes</div>
+      </div>
+      <span class="status-pill is-ok" id="sentCounterPill">0 Sent</span>
+    </section>
+
+    <!-- Single-scan confirmation banner (teacher issue / lookup) -->
+    <section class="single-banner" id="singleScanBanner">
+      <div style="font-weight: 800; font-size: 0.96rem;" id="singleScanBannerTitle">Sent to TigerBookings!</div>
+      <div style="font-size: 0.84rem;" id="singleScanBannerDetail">Check your computer screen to review the Chromebook details.</div>
+      <div>
+        <button type="button" class="btn btn-success btn-sm" onclick="resumeAfterSingleScan()">Scan Another Barcode</button>
+      </div>
+    </section>
+
+    <!-- Expired / closed session notice -->
+    <section class="expired-banner" id="expiredBanner">
+      <div style="font-weight: 800;">Pairing session expired or closed</div>
+      <div id="expiredBannerReason">Start a new QR pairing code inside TigerBookings and scan it to continue.</div>
+      <div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="startPairQrMode()">Scan New Pairing QR</button>
+      </div>
+    </section>
+
+    <!-- Live camera viewfinder card -->
+    <section class="card" id="cameraCard" style="display: none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+        <div class="card-title" id="cameraCardTitle">Live Barcode Camera</div>
+        <span class="hint-text" id="cameraStatusText">Starting camera...</span>
+      </div>
+
+      <div class="viewport-wrap">
+        <video id="scannerVideo" playsinline muted autoplay></video>
+        <div class="reticle" id="scannerReticle" aria-hidden="true"></div>
+      </div>
+
+      <div class="cam-controls">
+        <button type="button" class="btn btn-secondary btn-sm" id="torchBtn" onclick="toggleTorch()" style="display: none;">Flashlight</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="switchCamBtn" onclick="cycleCamera()" style="display: none;">Switch Camera</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="allowDupBtn" onclick="allowNextDuplicateScan()" style="display: none;">Allow Re-Scan</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="restartCamera()">Restart Camera</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="exitPairScanBtn" onclick="stopCameraOnly()" style="display: none;">Cancel QR Pair</button>
+      </div>
+
+      <div id="cameraErrorNotice" class="hint-text" style="display: none; padding: 0.65rem 0.75rem; border-radius: var(--radius-sm); background: var(--ooo-bg); color: var(--ooo-text); border: 1px solid #fcd34d;"></div>
+    </section>
+
+    <!-- Manual Entry & Snap Photo Fallbacks (shown when paired) -->
+    <section class="card" id="fallbackControlsCard" style="display: none;">
+      <div class="card-title">Snap Photo or Type Serial</div>
+      <div class="row-input">
+        <input type="text" id="manualSerialInput" class="form-control mono-input" placeholder="Enter serial # manually..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();submitManualSerial();}">
+        <button type="button" class="btn btn-primary" onclick="submitManualSerial()">Send</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+        <label for="photoFileInput" class="btn btn-secondary btn-sm" style="margin: 0; cursor: pointer;">Snap Photo Fallback</label>
+        <input type="file" id="photoFileInput" accept="image/*" capture="environment" class="visually-hidden" onchange="handlePhotoFallback(this)">
+        <span class="hint-text" id="photoStatusText">Use if a barcode is scratched or difficult to focus on.</span>
+      </div>
+    </section>
+
+    <!-- Live scan feed -->
+    <section class="card" id="feedCard" style="display: none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+        <div class="card-title">Sent Scanned Barcodes</div>
+        <span class="hint-text" id="feedCountLabel">0 items</span>
+      </div>
+      <div class="feed-list" id="scanFeedList">
+        <div class="hint-text">Point camera at a Chromebook serial barcode to send it live.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BARCODE_FORMATS = ['code_128', 'code_39', 'code_93', 'ean_13', 'itf', 'codabar', 'qr_code', 'data_matrix'];
+    const ZXING_URLS = [
+      'https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js',
+      'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js'
+    ];
+
+    const ScannerApp = {
+      token: '',
+      api: '',
+      mode: 'intake',
+      targetCart: '',
+      actorName: '',
+      expiresAt: '',
+      expired: false,
+      pairScanMode: false,
+      stream: null,
+      videoTrack: null,
+      torchOn: false,
+      devices: [],
+      deviceIdx: 0,
+      scanTimerId: null,
+      audioCtx: null,
+      zxingPromise: null,
+      lastSerial: '',
+      lastScanAt: 0,
+      allowNextDup: false,
+      sentCount: 0,
+      nextLocalId: 1,
+      feedItems: [],
+      uploadQueue: [],
+      uploading: false,
+      pausedForSingle: false
+    };
+
+    const MODE_LABELS = {
+      intake: 'Rapid Intake',
+      audit: 'Physical Cart Audit',
+      transfer: 'Transfer List',
+      issue: 'Report Cart Issue',
+      lookup: 'Device Lookup'
+    };
+
+    function escapeHtml(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeSerial(raw) {
+      return String(raw === null || raw === undefined ? '' : raw)
+        .replace(/\s+/g, '')
+        .trim()
+        .toUpperCase()
+        .slice(0, 64);
+    }
+
+    function parsePairingParams(sourceStr) {
+      const out = { token: '', api: '', mode: '', cart: '' };
+      if (!sourceStr) return out;
+      let rawParams = '';
+      const str = String(sourceStr).trim();
+      const hashIdx = str.indexOf('#');
+      const queryIdx = str.indexOf('?');
+      if (hashIdx >= 0 && str.slice(hashIdx + 1).includes('token=')) {
+        rawParams = str.slice(hashIdx + 1);
+      } else if (queryIdx >= 0) {
+        rawParams = str.slice(queryIdx + 1).split('#')[0];
+      } else {
+        rawParams = str.replace(/^[#?]/, '');
+      }
+      try {
+        const sp = new URLSearchParams(rawParams);
+        out.token = normalizeSerial(sp.get('token') || '');
+        const rawApi = String(sp.get('api') || '').trim();
+        out.api = /^https?:\/\/[^\s]+$/i.test(rawApi) ? rawApi : '';
+        out.mode = String(sp.get('mode') || '').trim().toLowerCase();
+        out.cart = String(sp.get('cart') || '').trim();
+      } catch (e) {}
+      return out;
+    }
+
+    function setHeaderPill(text, toneClass) {
+      const pill = document.getElementById('headerConnectionPill');
+      if (!pill) return;
+      pill.className = 'status-pill ' + (toneClass || 'is-idle');
+      pill.textContent = text;
+    }
+
+    function playBeep(isError) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!ScannerApp.audioCtx) ScannerApp.audioCtx = new Ctx();
+        const ctx = ScannerApp.audioCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isError ? 300 : 940, ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.06, ctx.currentTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isError ? 0.18 : 0.1));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (isError ? 0.2 : 0.11));
+      } catch (e) {}
+      try {
+        if (navigator.vibrate) navigator.vibrate(isError ? [60, 40, 60] : 55);
+      } catch (e) {}
+    }
+
+    function flashReticle() {
+      const el = document.getElementById('scannerReticle');
+      if (!el) return;
+      el.classList.add('is-locked');
+      setTimeout(() => el.classList.remove('is-locked'), 280);
+    }
+
+    function ensureZxingLoaded() {
+      if (window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) {
+        return Promise.resolve(window.ZXingBrowser);
+      }
+      if (ScannerApp.zxingPromise) return ScannerApp.zxingPromise;
+      const loadScript = (url) => new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.async = true;
+        s.onload = () => {
+          if (window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) resolve(window.ZXingBrowser);
+          else reject(new Error('ZXingBrowser global missing'));
+        };
+        s.onerror = () => reject(new Error('Failed to load ' + url));
+        document.head.appendChild(s);
+      });
+      ScannerApp.zxingPromise = loadScript(ZXING_URLS[0]).catch(() => loadScript(ZXING_URLS[1]));
+      return ScannerApp.zxingPromise;
+    }
+
+    async function supportsNativeBarcode() {
+      if (!('BarcodeDetector' in window) || typeof window.BarcodeDetector.getSupportedFormats !== 'function') {
+        return false;
+      }
+      try {
+        const fmts = await window.BarcodeDetector.getSupportedFormats();
+        return Array.isArray(fmts) && (fmts.includes('code_128') || fmts.includes('qr_code'));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function stopCameraOnly() {
+      if (ScannerApp.scanTimerId) {
+        clearTimeout(ScannerApp.scanTimerId);
+        ScannerApp.scanTimerId = null;
+      }
+      if (ScannerApp.stream) {
+        try { ScannerApp.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        ScannerApp.stream = null;
+      }
+      ScannerApp.videoTrack = null;
+      ScannerApp.torchOn = false;
+      const vid = document.getElementById('scannerVideo');
+      if (vid) {
+        try { vid.srcObject = null; } catch (e) {}
+      }
+      const torchBtn = document.getElementById('torchBtn');
+      if (torchBtn) {
+        torchBtn.style.display = 'none';
+        torchBtn.textContent = 'Flashlight';
+      }
+      if (ScannerApp.pairScanMode) {
+        ScannerApp.pairScanMode = false;
+        updateUiSections();
+      }
+    }
+
+    async function toggleTorch() {
+      const track = ScannerApp.videoTrack;
+      if (!track || typeof track.applyConstraints !== 'function') return;
+      try {
+        ScannerApp.torchOn = !ScannerApp.torchOn;
+        await track.applyConstraints({ advanced: [{ torch: ScannerApp.torchOn }] });
+        const btn = document.getElementById('torchBtn');
+        if (btn) btn.textContent = ScannerApp.torchOn ? 'Flashlight On' : 'Flashlight';
+      } catch (e) {
+        ScannerApp.torchOn = false;
+      }
+    }
+
+    function cycleCamera() {
+      if (ScannerApp.devices.length <= 1) return;
+      ScannerApp.deviceIdx = (ScannerApp.deviceIdx + 1) % ScannerApp.devices.length;
+      startCamera();
+    }
+
+    function restartCamera() {
+      startCamera();
+    }
+
+    function allowNextDuplicateScan() {
+      ScannerApp.allowNextDup = true;
+      ScannerApp.lastSerial = '';
+      ScannerApp.lastScanAt = 0;
+      const st = document.getElementById('cameraStatusText');
+      if (st) st.textContent = 'Ready to re-scan same barcode...';
+    }
+
+    async function openCameraStream() {
+      const chosenId = (ScannerApp.devices.length > 0 && ScannerApp.devices[ScannerApp.deviceIdx] && ScannerApp.devices[ScannerApp.deviceIdx].deviceId)
+        ? ScannerApp.devices[ScannerApp.deviceIdx].deviceId
+        : '';
+      const primary = chosenId
+        ? { video: { deviceId: { exact: chosenId } }, audio: false }
+        : { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+      try {
+        return await navigator.mediaDevices.getUserMedia(primary);
+      } catch (err) {
+        const name = (err && err.name) ? err.name : '';
+        if (name === 'OverconstrainedError' || name === 'NotFoundError' || name === 'TypeError') {
+          return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        throw err;
+      }
+    }
+
+    async function startCamera() {
+      stopCameraOnlyPreservingMode();
+      const statusEl = document.getElementById('cameraStatusText');
+      const errBox = document.getElementById('cameraErrorNotice');
+      const vid = document.getElementById('scannerVideo');
+      const torchBtn = document.getElementById('torchBtn');
+      const switchBtn = document.getElementById('switchCamBtn');
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+      if (!vid) return;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (statusEl) statusEl.textContent = 'Camera unavailable';
+        if (errBox) {
+          errBox.textContent = 'Live camera API is not supported in this browser. Use Snap Photo or Manual Entry below.';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = 'Starting camera...';
+      let stream = null;
+      try {
+        stream = await openCameraStream();
+        ScannerApp.stream = stream;
+        ScannerApp.videoTrack = stream.getVideoTracks()[0] || null;
+        vid.srcObject = stream;
+        vid.muted = true;
+        vid.setAttribute('playsinline', '');
+        await vid.play();
+
+        try {
+          if (ScannerApp.videoTrack && typeof ScannerApp.videoTrack.getCapabilities === 'function') {
+            const caps = ScannerApp.videoTrack.getCapabilities();
+            if (caps && caps.torch && torchBtn) torchBtn.style.display = 'inline-flex';
+          }
+        } catch (e) {}
+
+        try {
+          const allDevs = await navigator.mediaDevices.enumerateDevices();
+          ScannerApp.devices = allDevs.filter(d => d.kind === 'videoinput' && d.deviceId);
+          if (switchBtn) switchBtn.style.display = ScannerApp.devices.length > 1 ? 'inline-flex' : 'none';
+        } catch (e) {}
+
+        const isStillMine = () => (ScannerApp.stream === stream && !ScannerApp.expired);
+        const useNative = await supportsNativeBarcode();
+        if (!isStillMine()) return;
+
+        if (useNative) {
+          const detector = new window.BarcodeDetector({ formats: BARCODE_FORMATS });
+          if (statusEl) {
+            statusEl.textContent = ScannerApp.pairScanMode ? 'Aim at pairing QR code...' : 'Live — aim at barcode';
+          }
+          const tickNative = async () => {
+            if (!isStillMine()) return;
+            try {
+              if (!ScannerApp.pausedForSingle && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+                const codes = await detector.detect(vid);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  handleDetectedCode(codes[0].rawValue);
+                }
+              }
+            } catch (e) {}
+            if (isStillMine()) {
+              ScannerApp.scanTimerId = setTimeout(tickNative, 150);
+            }
+          };
+          ScannerApp.scanTimerId = setTimeout(tickNative, 150);
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = 'Loading decoder...';
+        const ZX = await ensureZxingLoaded();
+        if (!isStillMine()) return;
+
+        const reader = new ZX.BrowserMultiFormatReader();
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (statusEl) {
+          statusEl.textContent = ScannerApp.pairScanMode ? 'Aim at pairing QR code...' : 'Live — aim at barcode';
+        }
+        const tickZxing = () => {
+          if (!isStillMine()) return;
+          try {
+            if (!ScannerApp.pausedForSingle && ctx && vid.readyState >= 2 && vid.videoWidth > 0 && vid.videoHeight > 0) {
+              const vw = vid.videoWidth;
+              const vh = vid.videoHeight;
+              const scale = vw > 1024 ? (1024 / vw) : 1;
+              canvas.width = Math.max(1, Math.round(vw * scale));
+              canvas.height = Math.max(1, Math.round(vh * scale));
+              ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+              const result = reader.decodeFromCanvas(canvas);
+              if (result && result.getText) {
+                handleDetectedCode(result.getText());
+              }
+            }
+          } catch (e) {}
+          if (isStillMine()) {
+            ScannerApp.scanTimerId = setTimeout(tickZxing, 180);
+          }
+        };
+        ScannerApp.scanTimerId = setTimeout(tickZxing, 180);
+      } catch (err) {
+        if (stream) {
+          try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+          if (ScannerApp.stream === stream) ScannerApp.stream = null;
+        }
+        const msg = (err && err.message) ? err.message : String(err || 'Permission denied');
+        if (statusEl) statusEl.textContent = 'Camera blocked';
+        if (errBox) {
+          errBox.textContent = 'Could not access camera (' + msg + '). Grant camera permission in browser settings or use Snap Photo / Manual Serial below.';
+          errBox.style.display = 'block';
+        }
+      }
+    }
+
+    function stopCameraOnlyPreservingMode() {
+      if (ScannerApp.scanTimerId) {
+        clearTimeout(ScannerApp.scanTimerId);
+        ScannerApp.scanTimerId = null;
+      }
+      if (ScannerApp.stream) {
+        try { ScannerApp.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        ScannerApp.stream = null;
+      }
+      ScannerApp.videoTrack = null;
+      ScannerApp.torchOn = false;
+      const vid = document.getElementById('scannerVideo');
+      if (vid) {
+        try { vid.srcObject = null; } catch (e) {}
+      }
+      const torchBtn = document.getElementById('torchBtn');
+      if (torchBtn) {
+        torchBtn.style.display = 'none';
+        torchBtn.textContent = 'Flashlight';
+      }
+    }
+
+    function handleDetectedCode(rawValue) {
+      if (ScannerApp.pairScanMode) {
+        const parsed = parsePairingParams(rawValue);
+        if (parsed.token && parsed.api) {
+          playBeep(false);
+          flashReticle();
+          ScannerApp.pairScanMode = false;
+          applyPairingParams(parsed, true);
+        }
+        return;
+      }
+
+      if (ScannerApp.expired || !ScannerApp.token || !ScannerApp.api) return;
+      const sn = normalizeSerial(rawValue);
+      if (!sn) return;
+
+      const now = Date.now();
+      const allowDup = ScannerApp.allowNextDup;
+      if (!allowDup && ScannerApp.lastSerial === sn && (now - ScannerApp.lastScanAt) < 2000) {
+        return;
+      }
+      ScannerApp.allowNextDup = false;
+      ScannerApp.lastSerial = sn;
+      ScannerApp.lastScanAt = now;
+
+      flashReticle();
+      playBeep(false);
+      enqueueScan(sn, allowDup);
+    }
+
+    function enqueueScan(serial, allowDuplicate) {
+      const localId = ScannerApp.nextLocalId++;
+      const item = {
+        localId: localId,
+        serial: serial,
+        status: 'queued',
+        statusText: 'Sending...',
+        allowDuplicate: !!allowDuplicate,
+        at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      };
+      ScannerApp.feedItems.unshift(item);
+      ScannerApp.uploadQueue.push(item);
+      renderFeed();
+      if (ScannerApp.mode === 'issue' || ScannerApp.mode === 'lookup') {
+        ScannerApp.pausedForSingle = true;
+      }
+      drainUploadQueue();
+    }
+
+    async function postBridge(payload) {
+      const resp = await fetch(ScannerApp.api, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        redirect: 'follow'
+      });
+      if (!resp.ok) {
+        throw new Error('HTTP ' + resp.status);
+      }
+      return await resp.json();
+    }
+
+    async function drainUploadQueue() {
+      if (ScannerApp.uploading) return;
+      ScannerApp.uploading = true;
+      try {
+        while (ScannerApp.uploadQueue.length > 0 && !ScannerApp.expired) {
+          const item = ScannerApp.uploadQueue.shift();
+          item.status = 'queued';
+          item.statusText = 'Sending...';
+          renderFeed();
+          try {
+            const data = await postBridge({
+              action: 'pushScan',
+              token: ScannerApp.token,
+              serial: item.serial,
+              allowDuplicate: !!item.allowDuplicate
+            });
+            if (data && data.success) {
+              if (data.duplicate) {
+                item.status = 'dup';
+                item.statusText = 'Duplicate skipped';
+              } else {
+                item.status = 'sent';
+                item.statusText = 'Sent #' + (data.id || '');
+                ScannerApp.sentCount++;
+                updateSentCounter();
+                if (ScannerApp.mode === 'issue' || ScannerApp.mode === 'lookup') {
+                  showSingleScanConfirmation(item.serial);
+                }
+              }
+            } else if (data && (data.code === 'SESSION_EXPIRED' || data.code === 'INVALID_TOKEN')) {
+              item.status = 'err';
+              item.statusText = 'Session expired';
+              markSessionExpired(data.error || 'Pairing session expired.');
+            } else {
+              item.status = 'err';
+              item.statusText = (data && data.error) || 'Failed';
+            }
+          } catch (err) {
+            item.status = 'err';
+            item.statusText = 'Network error — tap Retry';
+          }
+          renderFeed();
+        }
+      } finally {
+        ScannerApp.uploading = false;
+      }
+    }
+
+    function retryFailedScan(localId) {
+      const item = ScannerApp.feedItems.find(x => x.localId === localId);
+      if (!item || ScannerApp.expired) return;
+      item.status = 'queued';
+      item.statusText = 'Retrying...';
+      item.allowDuplicate = true;
+      ScannerApp.uploadQueue.push(item);
+      renderFeed();
+      drainUploadQueue();
+    }
+
+    function showSingleScanConfirmation(serial) {
+      const banner = document.getElementById('singleScanBanner');
+      const title = document.getElementById('singleScanBannerTitle');
+      const detail = document.getElementById('singleScanBannerDetail');
+      if (title) title.textContent = 'Sent ' + serial + ' to TigerBookings!';
+      if (detail) {
+        detail.textContent = ScannerApp.mode === 'issue'
+          ? 'Attached to your issue report — finish submitting on your computer.'
+          : 'Check your computer screen for the Chromebook lookup result.';
+      }
+      if (banner) banner.classList.add('is-visible');
+    }
+
+    function resumeAfterSingleScan() {
+      ScannerApp.pausedForSingle = false;
+      ScannerApp.allowNextDup = true;
+      const banner = document.getElementById('singleScanBanner');
+      if (banner) banner.classList.remove('is-visible');
+    }
+
+    function markSessionExpired(reason) {
+      ScannerApp.expired = true;
+      stopCameraOnlyPreservingMode();
+      setHeaderPill('Expired', 'is-err');
+      const exp = document.getElementById('expiredBanner');
+      const expReason = document.getElementById('expiredBannerReason');
+      if (expReason && reason) expReason.textContent = reason;
+      if (exp) exp.classList.add('is-visible');
+    }
+
+    function updateSentCounter() {
+      const pill = document.getElementById('sentCounterPill');
+      if (pill) pill.textContent = ScannerApp.sentCount + ' Sent';
+    }
+
+    function renderFeed() {
+      const list = document.getElementById('scanFeedList');
+      const lbl = document.getElementById('feedCountLabel');
+      if (lbl) lbl.textContent = ScannerApp.feedItems.length + ' items';
+      if (!list) return;
+      if (ScannerApp.feedItems.length === 0) {
+        list.innerHTML = '<div class="hint-text">Point camera at a Chromebook serial barcode to send it live.</div>';
+        return;
+      }
+      list.innerHTML = ScannerApp.feedItems.map(item => {
+        const cls = item.status === 'sent'
+          ? 'is-sent'
+          : (item.status === 'dup' ? 'is-dup' : (item.status === 'err' ? 'is-err' : 'is-queued'));
+        const retryBtn = item.status === 'err'
+          ? `<button type="button" class="btn btn-secondary btn-sm" style="min-height:30px;padding:0.2rem 0.5rem;font-size:0.74rem;" onclick="retryFailedScan(${item.localId})">Retry</button>`
+          : '';
+        return `
+          <div class="feed-item">
+            <div style="display:flex;align-items:center;gap:0.45rem;min-width:0;flex-wrap:wrap;">
+              <span class="serial-chip">${escapeHtml(item.serial)}</span>
+              <span class="feed-badge ${cls}">${escapeHtml(item.statusText)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.4rem;">
+              ${retryBtn}
+              <span style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(item.at)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function submitManualSerial() {
+      const inp = document.getElementById('manualSerialInput');
+      if (!inp) return;
+      const sn = normalizeSerial(inp.value);
+      inp.value = '';
+      if (!sn || ScannerApp.expired) return;
+      playBeep(false);
+      enqueueScan(sn, true);
+    }
+
+    async function handlePhotoFallback(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const st = document.getElementById('photoStatusText');
+      if (st) st.textContent = 'Reading photo...';
+      const imgUrl = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        await new Promise((res, rej) => {
+          img.onload = res;
+          img.onerror = () => rej(new Error('Could not read image'));
+          img.src = imgUrl;
+        });
+        const maxDim = 1600;
+        const iw = img.naturalWidth || img.width || 1;
+        const ih = img.naturalHeight || img.height || 1;
+        const scale = Math.min(1, maxDim / Math.max(iw, ih));
+        const cw = Math.max(1, Math.round(iw * scale));
+        const ch = Math.max(1, Math.round(ih * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+
+        const cropH = Math.max(1, Math.round(ch * 0.6));
+        const cropY = Math.max(0, Math.round((ch - cropH) * 0.5));
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = cw;
+        cropCanvas.height = cropH;
+        cropCanvas.getContext('2d').drawImage(canvas, 0, cropY, cw, cropH, 0, 0, cw, cropH);
+
+        if (await supportsNativeBarcode()) {
+          const detector = new window.BarcodeDetector({ formats: BARCODE_FORMATS });
+          let codes = await detector.detect(canvas);
+          if (!codes || codes.length === 0) codes = await detector.detect(cropCanvas);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            const sn = normalizeSerial(codes[0].rawValue);
+            if (st) st.textContent = 'Detected & sent: ' + sn;
+            handleDetectedCode(codes[0].rawValue);
+            return;
+          }
+        }
+        const ZX = await ensureZxingLoaded();
+        const reader = new ZX.BrowserMultiFormatReader();
+        let result = null;
+        try {
+          result = reader.decodeFromCanvas(canvas);
+        } catch (e1) {
+          result = reader.decodeFromCanvas(cropCanvas);
+        }
+        if (result && result.getText) {
+          const sn = normalizeSerial(result.getText());
+          if (st) st.textContent = 'Detected & sent: ' + sn;
+          handleDetectedCode(result.getText());
+        } else {
+          if (st) st.textContent = 'No barcode detected. Try a closer, well-lit photo.';
+        }
+      } catch (err) {
+        if (st) st.textContent = 'Could not read barcode from photo. Try entering it manually.';
+      } finally {
+        URL.revokeObjectURL(imgUrl);
+        inputEl.value = '';
+      }
+    }
+
+    function startPairQrMode() {
+      ScannerApp.expired = false;
+      ScannerApp.pairScanMode = true;
+      const exp = document.getElementById('expiredBanner');
+      if (exp) exp.classList.remove('is-visible');
+      setHeaderPill('Scan QR', 'is-warn');
+      updateUiSections();
+      startCamera();
+    }
+
+    function connectManualPairLink() {
+      const inp = document.getElementById('manualPairLinkInput');
+      const parsed = parsePairingParams(inp ? inp.value : '');
+      if (!parsed.token || !parsed.api) {
+        alert('Please paste the full pairing link from TigerBookings (containing #token=...&api=...).');
+        return;
+      }
+      applyPairingParams(parsed, true);
+    }
+
+    function updateUiSections() {
+      const isPaired = !!(ScannerApp.token && ScannerApp.api && !ScannerApp.pairScanMode);
+      document.getElementById('unpairedSection').style.display = (!isPaired && !ScannerApp.pairScanMode) ? 'flex' : 'none';
+      document.getElementById('sessionBanner').style.display = isPaired ? 'flex' : 'none';
+      document.getElementById('cameraCard').style.display = (isPaired || ScannerApp.pairScanMode) ? 'flex' : 'none';
+      document.getElementById('fallbackControlsCard').style.display = isPaired ? 'flex' : 'none';
+      document.getElementById('feedCard').style.display = isPaired ? 'flex' : 'none';
+      document.getElementById('cameraCardTitle').textContent = ScannerApp.pairScanMode
+        ? 'Scan TigerBookings Pairing QR Code'
+        : 'Live Barcode Camera';
+      document.getElementById('exitPairScanBtn').style.display = ScannerApp.pairScanMode ? 'inline-flex' : 'none';
+      document.getElementById('allowDupBtn').style.display = isPaired ? 'inline-flex' : 'none';
+    }
+
+    async function pingBridgeSession() {
+      if (!ScannerApp.token || !ScannerApp.api) return;
+      setHeaderPill('Connecting...', 'is-warn');
+      try {
+        const resp = await postBridge({ action: 'ping', token: ScannerApp.token });
+        if (resp && resp.success) {
+          if (resp.mode) ScannerApp.mode = resp.mode;
+          if (resp.targetCart !== undefined) ScannerApp.targetCart = resp.targetCart;
+          if (resp.actorName) ScannerApp.actorName = resp.actorName;
+          if (resp.expiresAt) ScannerApp.expiresAt = resp.expiresAt;
+          const modeLabel = MODE_LABELS[ScannerApp.mode] || ScannerApp.mode || 'Scanner';
+          const targetTxt = ScannerApp.targetCart ? `${modeLabel} · ${ScannerApp.targetCart}` : modeLabel;
+          document.getElementById('sessionTargetTitle').textContent = targetTxt;
+          const expClock = ScannerApp.expiresAt
+            ? new Date(ScannerApp.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            : '';
+          document.getElementById('sessionSubMeta').textContent =
+            (ScannerApp.actorName ? `Paired with ${ScannerApp.actorName}` : 'Paired session') +
+            (expClock ? ` · Expires ${expClock}` : '');
+          setHeaderPill('Connected', 'is-ok');
+        } else {
+          markSessionExpired((resp && resp.error) || 'Pairing session is invalid or expired.');
+        }
+      } catch (err) {
+        setHeaderPill('Bridge Error', 'is-warn');
+        const sub = document.getElementById('sessionSubMeta');
+        if (sub) sub.textContent = 'Could not verify session (' + (err && err.message ? err.message : 'Network error') + ')';
+      }
+    }
+
+    function applyPairingParams(params, updateHash) {
+      ScannerApp.token = params.token;
+      ScannerApp.api = params.api;
+      ScannerApp.mode = params.mode || 'intake';
+      ScannerApp.targetCart = params.cart || '';
+      ScannerApp.expired = false;
+      ScannerApp.pausedForSingle = false;
+      ScannerApp.feedItems = [];
+      ScannerApp.uploadQueue = [];
+      ScannerApp.sentCount = 0;
+      updateSentCounter();
+      renderFeed();
+      document.getElementById('singleScanBanner').classList.remove('is-visible');
+      document.getElementById('expiredBanner').classList.remove('is-visible');
+
+      if (updateHash) {
+        try {
+          const newHash = '#token=' + encodeURIComponent(ScannerApp.token) +
+            '&api=' + encodeURIComponent(ScannerApp.api) +
+            '&mode=' + encodeURIComponent(ScannerApp.mode) +
+            '&cart=' + encodeURIComponent(ScannerApp.targetCart);
+          history.replaceState(null, '', newHash);
+        } catch (e) {}
+      }
+
+      const modeLabel = MODE_LABELS[ScannerApp.mode] || ScannerApp.mode;
+      document.getElementById('sessionTargetTitle').textContent = ScannerApp.targetCart
+        ? `${modeLabel} · ${ScannerApp.targetCart}`
+        : modeLabel;
+      updateUiSections();
+      pingBridgeSession();
+      startCamera();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const initial = parsePairingParams(window.location.hash || window.location.search);
+      if (initial.token && initial.api) {
+        applyPairingParams(initial, false);
+      } else {
+        setHeaderPill('Not Paired', 'is-idle');
+        updateUiSections();
+      }
+    });
+
+    window.addEventListener('pagehide', () => stopCameraOnlyPreservingMode());
+  </script>
+</body>
+</html>
